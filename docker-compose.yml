@@ -1,0 +1,25 @@
+version: "3.8"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - EXECUTOR_URL=http://executor:3001
+    depends_on:
+      - executor
+
+  executor:
+    build:
+      context: .
+      dockerfile: apps/executor/Dockerfile
+    ports:
+      - "3001:3001"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - PORT=3001
+      - DOCKER_SOCKET=/var/run/docker.sock
