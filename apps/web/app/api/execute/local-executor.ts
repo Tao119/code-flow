@@ -1,5 +1,5 @@
 import { spawn } from 'child_process'
-import { writeFile, unlink, mkdtemp } from 'fs/promises'
+import { writeFile, unlink, mkdtemp, rmdir } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type { ExecutionTrace, SupportedLanguage } from '@code-flow/trace-format'
@@ -20,6 +20,18 @@ export async function executeLocally(
   switch (language) {
     case 'python':
       return executePython(code, stdin)
+    case 'javascript':
+    case 'typescript':
+      return executeJavaScript(code, language, stdin)
+    case 'c':
+    case 'cpp':
+      return executeCCpp(code, language, stdin)
+    case 'rust':
+      return executeRust(code, stdin)
+    case 'go':
+      return executeGo(code, stdin)
+    case 'csharp':
+      return executeCSharp(code, stdin)
     default:
       return createUnsupportedTrace(code, language as SupportedLanguage)
   }
@@ -49,6 +61,138 @@ async function executePython(code: string, stdin?: string): Promise<ExecutionTra
     await unlink(codeFile).catch(() => {})
     if (stdinFile) await unlink(stdinFile).catch(() => {})
     await unlink(tempDir).catch(() => {})
+  }
+}
+
+async function executeJavaScript(
+  code: string,
+  language: string,
+  stdin?: string,
+): Promise<ExecutionTrace> {
+  const tempDir = await mkdtemp(join(tmpdir(), 'codeflow-'))
+  const ext = language === 'typescript' ? 'ts' : 'js'
+  const codeFile = join(tempDir, `main.${ext}`)
+  const stdinFile = stdin ? join(tempDir, 'stdin.txt') : undefined
+
+  try {
+    await writeFile(codeFile, code, 'utf-8')
+    if (stdinFile && stdin) {
+      await writeFile(stdinFile, stdin, 'utf-8')
+    }
+
+    const tracerScript = join(TRACER_PATH, 'javascript', 'tracer.mjs')
+    const args = [tracerScript, codeFile]
+    if (stdinFile) args.push(stdinFile)
+    args.push(language)
+
+    const output = await runProcess('node', args, TIMEOUT_MS)
+    return parseTraceOutput(output, code, language as SupportedLanguage)
+  } finally {
+    await unlink(codeFile).catch(() => {})
+    if (stdinFile) await unlink(stdinFile).catch(() => {})
+    await rmdir(tempDir).catch(() => {})
+  }
+}
+
+async function executeCCpp(
+  code: string,
+  language: string,
+  stdin?: string,
+): Promise<ExecutionTrace> {
+  const tempDir = await mkdtemp(join(tmpdir(), 'codeflow-'))
+  const ext = language === 'cpp' ? 'cpp' : 'c'
+  const codeFile = join(tempDir, `main.${ext}`)
+  const stdinFile = stdin ? join(tempDir, 'stdin.txt') : undefined
+
+  try {
+    await writeFile(codeFile, code, 'utf-8')
+    if (stdinFile && stdin) {
+      await writeFile(stdinFile, stdin, 'utf-8')
+    }
+
+    const tracerScript = join(TRACER_PATH, 'c-cpp', 'tracer.py')
+    const args = ['python3', tracerScript, codeFile]
+    if (stdinFile) args.push(stdinFile)
+    args.push(language)
+
+    const output = await runProcess(args[0]!, args.slice(1), TIMEOUT_MS)
+    return parseTraceOutput(output, code, language as SupportedLanguage)
+  } finally {
+    await unlink(codeFile).catch(() => {})
+    if (stdinFile) await unlink(stdinFile).catch(() => {})
+    await rmdir(tempDir).catch(() => {})
+  }
+}
+
+async function executeRust(code: string, stdin?: string): Promise<ExecutionTrace> {
+  const tempDir = await mkdtemp(join(tmpdir(), 'codeflow-'))
+  const codeFile = join(tempDir, 'main.rs')
+  const stdinFile = stdin ? join(tempDir, 'stdin.txt') : undefined
+
+  try {
+    await writeFile(codeFile, code, 'utf-8')
+    if (stdinFile && stdin) {
+      await writeFile(stdinFile, stdin, 'utf-8')
+    }
+
+    const tracerScript = join(TRACER_PATH, 'rust', 'tracer.py')
+    const args = [tracerScript, codeFile]
+    if (stdinFile) args.push(stdinFile)
+
+    const output = await runProcess('python3', args, TIMEOUT_MS)
+    return parseTraceOutput(output, code, 'rust')
+  } finally {
+    await unlink(codeFile).catch(() => {})
+    if (stdinFile) await unlink(stdinFile).catch(() => {})
+    await rmdir(tempDir).catch(() => {})
+  }
+}
+
+async function executeGo(code: string, stdin?: string): Promise<ExecutionTrace> {
+  const tempDir = await mkdtemp(join(tmpdir(), 'codeflow-'))
+  const codeFile = join(tempDir, 'main.go')
+  const stdinFile = stdin ? join(tempDir, 'stdin.txt') : undefined
+
+  try {
+    await writeFile(codeFile, code, 'utf-8')
+    if (stdinFile && stdin) {
+      await writeFile(stdinFile, stdin, 'utf-8')
+    }
+
+    const tracerScript = join(TRACER_PATH, 'go', 'tracer.py')
+    const args = [tracerScript, codeFile]
+    if (stdinFile) args.push(stdinFile)
+
+    const output = await runProcess('python3', args, TIMEOUT_MS)
+    return parseTraceOutput(output, code, 'go')
+  } finally {
+    await unlink(codeFile).catch(() => {})
+    if (stdinFile) await unlink(stdinFile).catch(() => {})
+    await rmdir(tempDir).catch(() => {})
+  }
+}
+
+async function executeCSharp(code: string, stdin?: string): Promise<ExecutionTrace> {
+  const tempDir = await mkdtemp(join(tmpdir(), 'codeflow-'))
+  const codeFile = join(tempDir, 'main.cs')
+  const stdinFile = stdin ? join(tempDir, 'stdin.txt') : undefined
+
+  try {
+    await writeFile(codeFile, code, 'utf-8')
+    if (stdinFile && stdin) {
+      await writeFile(stdinFile, stdin, 'utf-8')
+    }
+
+    const tracerScript = join(TRACER_PATH, 'csharp', 'tracer.py')
+    const args = [tracerScript, codeFile]
+    if (stdinFile) args.push(stdinFile)
+
+    const output = await runProcess('python3', args, TIMEOUT_MS)
+    return parseTraceOutput(output, code, 'csharp')
+  } finally {
+    await unlink(codeFile).catch(() => {})
+    if (stdinFile) await unlink(stdinFile).catch(() => {})
+    await rmdir(tempDir).catch(() => {})
   }
 }
 
