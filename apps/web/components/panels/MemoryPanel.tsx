@@ -1,9 +1,14 @@
 'use client'
 
+import { useState } from 'react'
 import { formatValue, type HeapObject, type StackFrame } from '@code-flow/trace-format'
 import { useExecutionStore } from '@/stores/execution-store'
+import { MemoryDiagram } from '@/components/memory/MemoryDiagram'
+
+type ViewMode = 'diagram' | 'table'
 
 export function MemoryPanel() {
+  const [viewMode, setViewMode] = useState<ViewMode>('diagram')
   const callStack = useExecutionStore((s) => s.getCallStack())
   const heap = useExecutionStore((s) => s.getHeap())
   const heapEntries = Object.values(heap)
@@ -17,30 +22,60 @@ export function MemoryPanel() {
   }
 
   return (
-    <div className="flex h-full gap-4 overflow-auto p-3">
-      {/* Stack */}
-      <div className="min-w-[200px] flex-1">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#858585]">
-          Stack
-        </h3>
-        <div className="space-y-1">
-          {[...callStack].reverse().map((frame) => (
-            <StackFrameCard key={frame.frameId} frame={frame} />
-          ))}
-        </div>
+    <div className="flex h-full flex-col">
+      {/* View mode toggle */}
+      <div className="flex items-center gap-2 border-b border-panel-border px-3 py-1.5">
+        <button
+          onClick={() => setViewMode('diagram')}
+          className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+            viewMode === 'diagram'
+              ? 'bg-accent/20 text-accent'
+              : 'text-[#858585] hover:text-[#ccc]'
+          }`}
+        >
+          Diagram
+        </button>
+        <button
+          onClick={() => setViewMode('table')}
+          className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+            viewMode === 'table'
+              ? 'bg-accent/20 text-accent'
+              : 'text-[#858585] hover:text-[#ccc]'
+          }`}
+        >
+          Table
+        </button>
       </div>
 
-      {/* Heap */}
-      {heapEntries.length > 0 && (
-        <div className="min-w-[200px] flex-1">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#858585]">
-            Heap
-          </h3>
-          <div className="space-y-2">
-            {heapEntries.map((obj) => (
-              <HeapObjectCard key={obj.address} object={obj} />
-            ))}
+      {viewMode === 'diagram' ? (
+        <MemoryDiagram />
+      ) : (
+        <div className="flex flex-1 gap-4 overflow-auto p-3">
+          {/* Stack */}
+          <div className="min-w-[200px] flex-1">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#858585]">
+              Stack
+            </h3>
+            <div className="space-y-1">
+              {[...callStack].reverse().map((frame) => (
+                <StackFrameCard key={frame.frameId} frame={frame} />
+              ))}
+            </div>
           </div>
+
+          {/* Heap */}
+          {heapEntries.length > 0 && (
+            <div className="min-w-[200px] flex-1">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#858585]">
+                Heap
+              </h3>
+              <div className="space-y-2">
+                {heapEntries.map((obj) => (
+                  <HeapObjectCard key={obj.address} object={obj} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

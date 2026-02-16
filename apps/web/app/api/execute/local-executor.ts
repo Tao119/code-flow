@@ -1,5 +1,5 @@
 import { spawn } from 'child_process'
-import { writeFile, unlink, mkdtemp, rmdir } from 'fs/promises'
+import { writeFile, mkdtemp, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type { ExecutionTrace, SupportedLanguage } from '@code-flow/trace-format'
@@ -17,6 +17,10 @@ export async function executeLocally(
   language: string,
   stdin?: string,
 ): Promise<ExecutionTrace> {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Local execution is disabled in production. Set EXECUTOR_URL.')
+  }
+
   switch (language) {
     case 'python':
       return executePython(code, stdin)
@@ -57,10 +61,7 @@ async function executePython(code: string, stdin?: string): Promise<ExecutionTra
     const output = await runProcess('python3', args, TIMEOUT_MS)
     return parseTraceOutput(output, code, 'python')
   } finally {
-    // Clean up temp files
-    await unlink(codeFile).catch(() => {})
-    if (stdinFile) await unlink(stdinFile).catch(() => {})
-    await unlink(tempDir).catch(() => {})
+    await rm(tempDir, { recursive: true, force: true }).catch(() => {})
   }
 }
 
@@ -88,9 +89,7 @@ async function executeJavaScript(
     const output = await runProcess('node', args, TIMEOUT_MS)
     return parseTraceOutput(output, code, language as SupportedLanguage)
   } finally {
-    await unlink(codeFile).catch(() => {})
-    if (stdinFile) await unlink(stdinFile).catch(() => {})
-    await rmdir(tempDir).catch(() => {})
+    await rm(tempDir, { recursive: true, force: true }).catch(() => {})
   }
 }
 
@@ -118,9 +117,7 @@ async function executeCCpp(
     const output = await runProcess(args[0]!, args.slice(1), TIMEOUT_MS)
     return parseTraceOutput(output, code, language as SupportedLanguage)
   } finally {
-    await unlink(codeFile).catch(() => {})
-    if (stdinFile) await unlink(stdinFile).catch(() => {})
-    await rmdir(tempDir).catch(() => {})
+    await rm(tempDir, { recursive: true, force: true }).catch(() => {})
   }
 }
 
@@ -142,9 +139,7 @@ async function executeRust(code: string, stdin?: string): Promise<ExecutionTrace
     const output = await runProcess('python3', args, TIMEOUT_MS)
     return parseTraceOutput(output, code, 'rust')
   } finally {
-    await unlink(codeFile).catch(() => {})
-    if (stdinFile) await unlink(stdinFile).catch(() => {})
-    await rmdir(tempDir).catch(() => {})
+    await rm(tempDir, { recursive: true, force: true }).catch(() => {})
   }
 }
 
@@ -166,9 +161,7 @@ async function executeGo(code: string, stdin?: string): Promise<ExecutionTrace> 
     const output = await runProcess('python3', args, TIMEOUT_MS)
     return parseTraceOutput(output, code, 'go')
   } finally {
-    await unlink(codeFile).catch(() => {})
-    if (stdinFile) await unlink(stdinFile).catch(() => {})
-    await rmdir(tempDir).catch(() => {})
+    await rm(tempDir, { recursive: true, force: true }).catch(() => {})
   }
 }
 
@@ -190,9 +183,7 @@ async function executeCSharp(code: string, stdin?: string): Promise<ExecutionTra
     const output = await runProcess('python3', args, TIMEOUT_MS)
     return parseTraceOutput(output, code, 'csharp')
   } finally {
-    await unlink(codeFile).catch(() => {})
-    if (stdinFile) await unlink(stdinFile).catch(() => {})
-    await rmdir(tempDir).catch(() => {})
+    await rm(tempDir, { recursive: true, force: true }).catch(() => {})
   }
 }
 

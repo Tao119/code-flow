@@ -76,7 +76,8 @@ class GoTracer:
             return ""
 
     def _build(self) -> str:
-        output = tempfile.mktemp(suffix="")
+        fd, output = tempfile.mkstemp(suffix="")
+        os.close(fd)
         cmd = ["go", "build", "-gcflags=-N -l", "-o", output, self.source_file]
 
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
@@ -103,7 +104,8 @@ class GoTracer:
 
         dlv_cmds.append("exit")
 
-        cmd_file = tempfile.mktemp(suffix=".dlv")
+        fd, cmd_file = tempfile.mkstemp(suffix=".dlv")
+        os.close(fd)
         with open(cmd_file, "w") as f:
             f.write("\n".join(dlv_cmds))
 
@@ -134,6 +136,9 @@ class GoTracer:
 
         for raw_line in lines:
             line = raw_line.strip()
+            # Strip Delve prompt prefix
+            if line.startswith("(dlv)"):
+                line = line[5:].strip()
             if self.step_count >= MAX_STEPS:
                 break
 

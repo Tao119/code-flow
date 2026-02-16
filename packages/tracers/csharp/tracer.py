@@ -70,8 +70,6 @@ class CSharpTracer:
         source = self._read_source()
         instrumented = self._instrument_code(source)
 
-        # Write instrumented code to temp file
-        temp_file = tempfile.mktemp(suffix=".cs")
         temp_project_dir = tempfile.mkdtemp()
 
         try:
@@ -99,7 +97,7 @@ class CSharpTracer:
             if result.returncode != 0 and not result.stdout:
                 raise RuntimeError(result.stderr)
 
-            self._parse_trace_output(result.stdout, source)
+            self._parse_trace_output(result.stderr, result.stdout, source)
 
         except FileNotFoundError:
             # .NET not available
@@ -156,20 +154,14 @@ class __CodeFlowTrace {
 
         return "\n".join(instrumented_lines)
 
-    def _parse_trace_output(self, output: str, source: str):
+    def _parse_trace_output(self, stderr: str, stdout: str, source: str):
         """Parse trace output from instrumented code."""
-        stdout_lines = []
+        self.stdout_buffer = stdout
         trace_lines = []
 
-        for line in output.split("\n"):
-            stdout_lines.append(line)
-
-        # Also check stderr for trace data
-        for line in output.split("\n"):
+        for line in stderr.split("\n"):
             if line.startswith("CFTRACE:"):
                 trace_lines.append(line)
-            else:
-                self.stdout_buffer += line + "\n"
 
         if not trace_lines:
             self._create_basic_trace(source)

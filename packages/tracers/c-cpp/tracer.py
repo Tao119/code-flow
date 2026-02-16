@@ -86,7 +86,8 @@ class GDBTracer:
 
     def _compile(self) -> str:
         compiler = "gcc" if self.language == "c" else "g++"
-        output = tempfile.mktemp(suffix=".out")
+        fd, output = tempfile.mkstemp(suffix=".out")
+        os.close(fd)
 
         cmd = [
             compiler, "-g", "-O0",
@@ -136,7 +137,8 @@ class GDBTracer:
         gdb_cmds.append("quit")
 
         # Write commands to temp file
-        cmd_file = tempfile.mktemp(suffix=".gdb")
+        fd, cmd_file = tempfile.mkstemp(suffix=".gdb")
+        os.close(fd)
         with open(cmd_file, "w") as f:
             f.write("\n".join(gdb_cmds))
 

@@ -99,8 +99,6 @@ class JavaScriptTracer {
       sourceFilename: '<user_code>',
     })
 
-    let lineIdCounter = 0
-
     traverse(ast, {
       // Insert trace call before every statement
       Statement: {
@@ -288,10 +286,10 @@ class JavaScriptTracer {
 
       const serialized = this.serializeValue(value)
       const prevKey = `${isGlobal ? 'global' : 'local'}:${key}`
-      const prevValue = this.prevVariables.get(prevKey)
-      const changed = !this.prevVariables.has(prevKey) ||
-        JSON.stringify(prevValue) !== JSON.stringify(serialized)
-      this.prevVariables.set(prevKey, JSON.parse(JSON.stringify(serialized)))
+      const currentStr = JSON.stringify(serialized)
+      const prevStr = this.prevVariables.get(prevKey)
+      const changed = prevStr === undefined || prevStr !== currentStr
+      this.prevVariables.set(prevKey, currentStr)
 
       variables[key] = {
         name: key,

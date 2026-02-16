@@ -85,8 +85,9 @@ class RustTracer:
             return ""
 
     def _compile(self) -> str:
-        output = tempfile.mktemp(suffix="")
-        cmd = ["rustc", "-g", "-O0", self.source_file, "-o", output]
+        fd, output = tempfile.mkstemp(suffix="")
+        os.close(fd)
+        cmd = ["rustc", "-g", "-C", "opt-level=0", self.source_file, "-o", output]
 
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
 
@@ -101,9 +102,14 @@ class RustTracer:
         lines = source.splitlines()
 
         borrow_id = 0
+        scope_stack: list[set[str]] = [set()]
 
         for i, line in enumerate(lines, 1):
             stripped = line.strip()
+
+            # Track scope entries
+            if "{" in stripped and stripped != "}":
+                scope_stack.append(set())
 
             # Detect moves: let x = y (where y is a previously declared owned type)
             move_match = re.match(r'let\s+(?:mut\s+)?(\w+)\s*=\s*(\w+)\s*;', stripped)
@@ -122,6 +128,8 @@ class RustTracer:
                         "borrowed": False, "borrowCount": 0,
                     }
                     self.ownership_map[from_var]["moved"] = True
+                    if scope_stack:
+                        scope_stack[-1].add(to_var)
 
             # Detect owned String/Vec creation
             owned_match = re.match(
@@ -134,6 +142,8 @@ class RustTracer:
                     "owner": var_name, "moved": False,
                     "borrowed": False, "borrowCount": 0,
                 }
+                if scope_stack:
+                    scope_stack[-1].add(var_name)
 
             # Detect simple let bindings
             let_match = re.match(r'let\s+(?:mut\s+)?(\w+)\s*(?::\s*\S+\s*)?=\s*(.+);', stripped)
@@ -144,6 +154,8 @@ class RustTracer:
                         "owner": var_name, "moved": False,
                         "borrowed": False, "borrowCount": 0,
                     }
+                if scope_stack:
+                    scope_stack[-1].add(var_name)
 
             # Detect shared borrows: &var
             borrow_match = re.findall(r'&(\w+)', stripped)
@@ -194,15 +206,19 @@ class RustTracer:
                     self.ownership_map[borrowed_var]["borrowType"] = "mutable"
 
             # Detect drops (end of scope with })
-            if stripped == "}":
-                # Mark drops for variables going out of scope
-                for var_name, info in list(self.ownership_map.items()):
-                    if not info["moved"]:
+            if stripped == "}" and len(scope_stack) > 0:
+                scope_vars = scope_stack.pop() if len(scope_stack) > 1 else scope_stack[0]
+                for var_name in scope_vars:
+                    info = self.ownership_map.get(var_name, {})
+                    if not info.get("moved", True):
                         self.ownership_events.append({
                             "kind": "drop",
                             "from": var_name,
                             "line": i,
                         })
+                        del self.ownership_map[var_name]
+                if len(scope_stack) == 0:
+                    scope_stack.append(set())
 
     def _trace_with_lldb(self):
         """Run the executable under LLDB and capture state at each line."""
@@ -221,7 +237,8 @@ class RustTracer:
 
         lldb_cmds.append("quit")
 
-        cmd_file = tempfile.mktemp(suffix=".lldb")
+        fd, cmd_file = tempfile.mkstemp(suffix=".lldb")
+        os.close(fd)
         with open(cmd_file, "w") as f:
             f.write("\n".join(lldb_cmds))
 
