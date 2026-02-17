@@ -1,10 +1,10 @@
 'use client'
 
 import type { BorrowInfo, OwnershipEvent, RustExtensions } from '@code-flow/trace-format'
-import { useExecutionStore } from '@/stores/execution-store'
+import { useExecutionStore, selectRustExtensions } from '@/stores/execution-store'
 
 export function RustOwnershipPanel() {
-  const rustExt = useExecutionStore((s) => s.getRustExtensions())
+  const rustExt = useExecutionStore(selectRustExtensions)
   const language = useExecutionStore((s) => s.language)
 
   if (language !== 'rust') {

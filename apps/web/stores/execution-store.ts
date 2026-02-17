@@ -12,6 +12,11 @@ import type {
 } from '@code-flow/trace-format'
 import { getVisibleVariables, getStep } from '@code-flow/trace-format'
 
+// Stable empty references to avoid infinite re-renders in React 19
+const EMPTY_VARIABLES: readonly TracedVariable[] = []
+const EMPTY_CALL_STACK: readonly StackFrame[] = []
+const EMPTY_HEAP: Readonly<Record<HeapAddress, HeapObject>> = {}
+
 interface ExecutionState {
   // Trace data
   trace: ExecutionTrace | null
@@ -41,16 +46,6 @@ interface ExecutionState {
   setLanguage: (language: SupportedLanguage) => void
   setCode: (code: string) => void
   setStdin: (stdin: string) => void
-
-  // Derived (computed via selectors)
-  getCurrentStep: () => ExecutionStep | undefined
-  getVisibleVariables: () => readonly TracedVariable[]
-  getCallStack: () => readonly StackFrame[]
-  getHeap: () => Readonly<Record<HeapAddress, HeapObject>>
-  getStdout: () => string
-  getRustExtensions: () => RustExtensions | undefined
-  getCExtensions: () => CExtensions | undefined
-  getTotalSteps: () => number
 }
 
 export const useExecutionStore = create<ExecutionState>((set, get) => ({
@@ -95,46 +90,64 @@ export const useExecutionStore = create<ExecutionState>((set, get) => ({
   setLanguage: (language) => set({ language }),
   setCode: (code) => set({ code }),
   setStdin: (stdin) => set({ stdin }),
-
-  getCurrentStep: () => {
-    const { trace, currentStepIndex } = get()
-    if (!trace) return undefined
-    return getStep(trace, currentStepIndex)
-  },
-
-  getVisibleVariables: () => {
-    const step = get().getCurrentStep()
-    if (!step) return []
-    return getVisibleVariables(step)
-  },
-
-  getCallStack: () => {
-    const step = get().getCurrentStep()
-    return step?.callStack ?? []
-  },
-
-  getHeap: () => {
-    const step = get().getCurrentStep()
-    return step?.heap ?? {}
-  },
-
-  getStdout: () => {
-    const step = get().getCurrentStep()
-    return step?.stdout ?? ''
-  },
-
-  getRustExtensions: () => {
-    const step = get().getCurrentStep()
-    return step?.extensions?.rust
-  },
-
-  getCExtensions: () => {
-    const step = get().getCurrentStep()
-    return step?.extensions?.c
-  },
-
-  getTotalSteps: () => {
-    const { trace } = get()
-    return trace?.steps.length ?? 0
-  },
 }))
+
+// ============================================================
+// Standalone selectors (stable references, safe for React 19)
+//
+// Selectors that derive new objects/arrays MUST be memoized
+// so that useSyncExternalStore sees stable references.
+// ============================================================
+
+export function selectCurrentStep(state: ExecutionState): ExecutionStep | undefined {
+  if (!state.trace) return undefined
+  return getStep(state.trace, state.currentStepIndex)
+}
+
+// Memoize getVisibleVariables: it builds a new array each call,
+// so we cache by the identity of the step object.
+let _prevVarsStep: ExecutionStep | undefined
+let _prevVarsResult: readonly TracedVariable[] = EMPTY_VARIABLES
+
+export function selectVisibleVariables(state: ExecutionState): readonly TracedVariable[] {
+  const step = selectCurrentStep(state)
+  if (!step) return EMPTY_VARIABLES
+  if (step === _prevVarsStep) return _prevVarsResult
+  _prevVarsStep = step
+  _prevVarsResult = getVisibleVariables(step)
+  return _prevVarsResult
+}
+
+export function selectCallStack(state: ExecutionState): readonly StackFrame[] {
+  const step = selectCurrentStep(state)
+  return step?.callStack ?? EMPTY_CALL_STACK
+}
+
+export function selectHeap(state: ExecutionState): Readonly<Record<HeapAddress, HeapObject>> {
+  const step = selectCurrentStep(state)
+  return step?.heap ?? EMPTY_HEAP
+}
+
+export function selectStdout(state: ExecutionState): string {
+  const step = selectCurrentStep(state)
+  return step?.stdout ?? ''
+}
+
+export function selectStderr(state: ExecutionState): string {
+  const step = selectCurrentStep(state)
+  return step?.stderr ?? ''
+}
+
+export function selectRustExtensions(state: ExecutionState): RustExtensions | undefined {
+  const step = selectCurrentStep(state)
+  return step?.extensions?.rust
+}
+
+export function selectCExtensions(state: ExecutionState): CExtensions | undefined {
+  const step = selectCurrentStep(state)
+  return step?.extensions?.c
+}
+
+export function selectTotalSteps(state: ExecutionState): number {
+  return state.trace?.steps.length ?? 0
+}

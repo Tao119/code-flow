@@ -1,9 +1,9 @@
 'use client'
 
-import { useExecutionStore } from '@/stores/execution-store'
+import { useExecutionStore, selectStdout } from '@/stores/execution-store'
 
 export function OutputPanel() {
-  const stdout = useExecutionStore((s) => s.getStdout())
+  const stdout = useExecutionStore(selectStdout)
   const error = useExecutionStore((s) => s.executionError)
   const trace = useExecutionStore((s) => s.trace)
 

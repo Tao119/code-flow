@@ -1,10 +1,10 @@
 'use client'
 
 import { formatValue, type TracedVariable } from '@code-flow/trace-format'
-import { useExecutionStore } from '@/stores/execution-store'
+import { useExecutionStore, selectVisibleVariables } from '@/stores/execution-store'
 
 export function VariableInspector() {
-  const variables = useExecutionStore((s) => s.getVisibleVariables())
+  const variables = useExecutionStore(selectVisibleVariables)
 
   if (variables.length === 0) {
     return <EmptyState message="No variables to display. Run code to see variables." />

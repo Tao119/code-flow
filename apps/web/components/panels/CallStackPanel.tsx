@@ -1,10 +1,10 @@
 'use client'
 
 import type { StackFrame } from '@code-flow/trace-format'
-import { useExecutionStore } from '@/stores/execution-store'
+import { useExecutionStore, selectCallStack } from '@/stores/execution-store'
 
 export function CallStackPanel() {
-  const callStack = useExecutionStore((s) => s.getCallStack())
+  const callStack = useExecutionStore(selectCallStack)
 
   if (callStack.length === 0) {
     return (

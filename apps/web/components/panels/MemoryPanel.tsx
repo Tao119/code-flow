@@ -2,15 +2,15 @@
 
 import { useState } from 'react'
 import { formatValue, type HeapObject, type StackFrame } from '@code-flow/trace-format'
-import { useExecutionStore } from '@/stores/execution-store'
+import { useExecutionStore, selectCallStack, selectHeap } from '@/stores/execution-store'
 import { MemoryDiagram } from '@/components/memory/MemoryDiagram'
 
 type ViewMode = 'diagram' | 'table'
 
 export function MemoryPanel() {
   const [viewMode, setViewMode] = useState<ViewMode>('diagram')
-  const callStack = useExecutionStore((s) => s.getCallStack())
-  const heap = useExecutionStore((s) => s.getHeap())
+  const callStack = useExecutionStore(selectCallStack)
+  const heap = useExecutionStore(selectHeap)
   const heapEntries = Object.values(heap)
 
   if (callStack.length === 0 && heapEntries.length === 0) {

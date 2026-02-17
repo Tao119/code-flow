@@ -4,13 +4,13 @@ import { useCallback, useRef } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import type { editor } from 'monaco-editor'
 import { getMonacoLanguage } from '@code-flow/trace-format'
-import { useExecutionStore } from '@/stores/execution-store'
+import { useExecutionStore, selectCurrentStep } from '@/stores/execution-store'
 
 export function CodeEditor() {
   const code = useExecutionStore((s) => s.code)
   const setCode = useExecutionStore((s) => s.setCode)
   const language = useExecutionStore((s) => s.language)
-  const currentStep = useExecutionStore((s) => s.getCurrentStep())
+  const currentStep = useExecutionStore(selectCurrentStep)
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null)
   const decorationsRef = useRef<editor.IEditorDecorationsCollection | null>(null)
 

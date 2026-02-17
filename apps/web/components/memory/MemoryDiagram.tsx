@@ -2,7 +2,7 @@
 
 import { useRef, useMemo, useCallback } from 'react'
 import { formatValue, type HeapObject, type StackFrame, type TracedValue, type HeapAddress } from '@code-flow/trace-format'
-import { useExecutionStore } from '@/stores/execution-store'
+import { useExecutionStore, selectCallStack, selectHeap } from '@/stores/execution-store'
 
 // Layout constants
 const STACK_X = 20
@@ -79,8 +79,8 @@ function collectRefs(value: TracedValue): readonly HeapAddress[] {
 
 export function MemoryDiagram() {
   const svgRef = useRef<SVGSVGElement>(null)
-  const callStack = useExecutionStore((s) => s.getCallStack())
-  const heap = useExecutionStore((s) => s.getHeap())
+  const callStack = useExecutionStore(selectCallStack)
+  const heap = useExecutionStore(selectHeap)
   const heapEntries = useMemo(() => Object.values(heap), [heap])
 
   const { frameLayouts, heapLayouts, arrows, totalHeight } = useMemo(() => {

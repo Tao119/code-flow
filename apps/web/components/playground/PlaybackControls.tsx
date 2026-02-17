@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { useExecutionStore } from '@/stores/execution-store'
+import { useExecutionStore, selectTotalSteps } from '@/stores/execution-store'
 
 const SPEEDS = [0.5, 1, 2, 4]
 
 export function PlaybackControls() {
   const currentStepIndex = useExecutionStore((s) => s.currentStepIndex)
-  const totalSteps = useExecutionStore((s) => s.getTotalSteps())
+  const totalSteps = useExecutionStore(selectTotalSteps)
   const isPlaying = useExecutionStore((s) => s.isPlaying)
   const playbackSpeed = useExecutionStore((s) => s.playbackSpeed)
   const stepForward = useExecutionStore((s) => s.stepForward)
@@ -23,7 +23,7 @@ export function PlaybackControls() {
     if (isPlaying) {
       intervalRef.current = setInterval(() => {
         const store = useExecutionStore.getState()
-        if (store.currentStepIndex < store.getTotalSteps() - 1) {
+        if (store.currentStepIndex < selectTotalSteps(store) - 1) {
           store.stepForward()
         } else {
           store.togglePlayback()
