@@ -7,7 +7,18 @@ export function VariableInspector() {
   const variables = useExecutionStore(selectVisibleVariables)
 
   if (variables.length === 0) {
-    return <EmptyState message="No variables to display. Run code to see variables." />
+    return (
+      <div className="flex h-full items-center justify-center p-8 text-center">
+        <div className="space-y-2">
+          <div className="text-base">📊</div>
+          <div className="text-xs font-medium text-white">変数パネル</div>
+          <div className="text-[11px] leading-relaxed text-[#858585]">
+            各ステップでの変数の値を表示します。
+            <br />変更された変数は<span className="text-[#4ec9b0]">緑色</span>でハイライトされます。
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -21,8 +32,8 @@ export function VariableInspector() {
           </tr>
         </thead>
         <tbody>
-          {variables.map((variable) => (
-            <VariableRow key={variable.name} variable={variable} />
+          {variables.map((variable, idx) => (
+            <VariableRow key={`${variable.name}-${idx}`} variable={variable} />
           ))}
         </tbody>
       </table>
@@ -49,13 +60,5 @@ function VariableRow({ variable }: { readonly variable: TracedVariable }) {
 function TypeBadge({ type }: { readonly type: string }) {
   return (
     <span className="rounded bg-[#333] px-1.5 py-0.5 text-xs text-[#4ec9b0]">{type}</span>
-  )
-}
-
-function EmptyState({ message }: { readonly message: string }) {
-  return (
-    <div className="flex h-full items-center justify-center p-8 text-center text-sm text-[#858585]">
-      {message}
-    </div>
   )
 }

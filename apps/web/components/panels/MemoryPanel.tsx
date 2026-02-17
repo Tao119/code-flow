@@ -15,8 +15,15 @@ export function MemoryPanel() {
 
   if (callStack.length === 0 && heapEntries.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center p-8 text-sm text-[#858585]">
-        No memory to display. Run code to see memory layout.
+      <div className="flex h-full items-center justify-center p-8 text-center">
+        <div className="space-y-2">
+          <div className="text-base">🧠</div>
+          <div className="text-xs font-medium text-white">メモリパネル</div>
+          <div className="text-[11px] leading-relaxed text-[#858585]">
+            スタックとヒープのメモリ状態を可視化します。
+            <br />図(Diagram)と表(Table)の2つのビューで確認できます。
+          </div>
+        </div>
       </div>
     )
   }

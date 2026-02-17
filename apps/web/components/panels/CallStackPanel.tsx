@@ -8,8 +8,15 @@ export function CallStackPanel() {
 
   if (callStack.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center p-8 text-sm text-[#858585]">
-        No call stack. Run code to see the call stack.
+      <div className="flex h-full items-center justify-center p-8 text-center">
+        <div className="space-y-2">
+          <div className="text-base">📚</div>
+          <div className="text-xs font-medium text-white">コールスタック</div>
+          <div className="text-[11px] leading-relaxed text-[#858585]">
+            関数の呼び出し履歴を表示します。
+            <br />現在実行中の関数は<span className="text-accent">青色</span>でハイライトされます。
+          </div>
+        </div>
       </div>
     )
   }

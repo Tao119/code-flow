@@ -13,19 +13,23 @@ import { OutputPanel } from '@/components/panels/OutputPanel'
 import { MemoryPanel } from '@/components/panels/MemoryPanel'
 import { RustOwnershipPanel } from '@/components/panels/RustOwnershipPanel'
 import { PlaybackControls } from './PlaybackControls'
+import { WelcomeBanner } from './WelcomeBanner'
+import { FirstRunHint, useFirstRunHint } from './FirstRunHint'
+import { KeyboardShortcutsHelp } from './KeyboardShortcutsHelp'
 
 type TabId = 'variables' | 'callstack' | 'memory' | 'output' | 'ownership'
 
-const TABS: { id: TabId; label: string; rustOnly?: boolean }[] = [
-  { id: 'variables', label: 'Variables' },
-  { id: 'callstack', label: 'Call Stack' },
-  { id: 'memory', label: 'Memory' },
-  { id: 'output', label: 'Output' },
-  { id: 'ownership', label: 'Ownership', rustOnly: true },
+const TABS: { id: TabId; label: string; desc: string; rustOnly?: boolean }[] = [
+  { id: 'variables', label: 'Variables', desc: '変数の値' },
+  { id: 'callstack', label: 'Call Stack', desc: '関数呼び出し' },
+  { id: 'memory', label: 'Memory', desc: 'メモリの状態' },
+  { id: 'output', label: 'Output', desc: 'プログラムの出力' },
+  { id: 'ownership', label: 'Ownership', desc: '所有権 (Rust)', rustOnly: true },
 ]
 
 export function PlaygroundLayout() {
   const [activeTab, setActiveTab] = useState<TabId>('variables')
+  const trace = useExecutionStore((s) => s.trace)
   const language = useExecutionStore((s) => s.language)
   const setCode = useExecutionStore((s) => s.setCode)
   const code = useExecutionStore((s) => s.code)
@@ -33,6 +37,8 @@ export function PlaygroundLayout() {
   const setExecutionError = useExecutionStore((s) => s.setExecutionError)
   const setTrace = useExecutionStore((s) => s.setTrace)
   const setLanguage = useExecutionStore((s) => s.setLanguage)
+
+  const firstRunHint = useFirstRunHint()
 
   // Set default code when language changes
   useEffect(() => {
@@ -75,6 +81,7 @@ export function PlaygroundLayout() {
 
       if (data.trace) {
         setTrace(data.trace)
+        firstRunHint.trigger()
       } else if (data.jobId) {
         // Poll for result
         await pollForResult(data.jobId)
@@ -122,9 +129,10 @@ export function PlaygroundLayout() {
         <LanguageSelector />
         <RunButton onRun={handleRun} />
         <div className="flex-1" />
-        <span className="text-xs text-[#858585]">
-          Arrow keys to step | Space to play/pause
+        <span className="hidden text-xs text-[#858585] sm:inline">
+          ←/→ でステップ移動 | Space で再生
         </span>
+        <KeyboardShortcutsHelp />
       </header>
 
       {/* Main content */}
@@ -138,32 +146,43 @@ export function PlaygroundLayout() {
         </div>
 
         {/* Right: Visualization panels */}
-        <div className="flex flex-1 flex-col">
-          {/* Tab bar */}
-          <div className="flex border-b border-panel-border bg-panel-bg">
-            {visibleTabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 text-xs font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'border-b-2 border-accent text-white'
-                    : 'text-[#858585] hover:text-[#ccc]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <div className="relative flex flex-1 flex-col">
+          {trace ? (
+            <>
+              {/* Tab bar */}
+              <div className="flex border-b border-panel-border bg-panel-bg">
+                {visibleTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    title={tab.desc}
+                    className={`flex flex-col items-center px-4 py-1.5 text-xs font-medium transition-colors ${
+                      activeTab === tab.id
+                        ? 'border-b-2 border-accent text-white'
+                        : 'text-[#858585] hover:text-[#ccc]'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="text-[9px] font-normal opacity-60">{tab.desc}</span>
+                  </button>
+                ))}
+              </div>
 
-          {/* Tab content */}
-          <div className="flex-1 overflow-hidden">
-            {activeTab === 'variables' && <VariableInspector />}
-            {activeTab === 'callstack' && <CallStackPanel />}
-            {activeTab === 'memory' && <MemoryPanel />}
-            {activeTab === 'output' && <OutputPanel />}
-            {activeTab === 'ownership' && <RustOwnershipPanel />}
-          </div>
+              {/* Tab content */}
+              <div className="flex-1 overflow-hidden">
+                {activeTab === 'variables' && <VariableInspector />}
+                {activeTab === 'callstack' && <CallStackPanel />}
+                {activeTab === 'memory' && <MemoryPanel />}
+                {activeTab === 'output' && <OutputPanel />}
+                {activeTab === 'ownership' && <RustOwnershipPanel />}
+              </div>
+            </>
+          ) : (
+            <WelcomeBanner />
+          )}
+
+          {/* First run hint (overlay) */}
+          {firstRunHint.show && <FirstRunHint onDismiss={firstRunHint.dismiss} />}
         </div>
       </div>
 

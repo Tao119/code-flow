@@ -70,53 +70,55 @@ export function PlaybackControls() {
 
   if (!trace) return null
 
-  const currentLine = trace.steps[currentStepIndex]?.line
-  const currentEvent = trace.steps[currentStepIndex]?.event
+  const currentStep = trace.steps[currentStepIndex]
+  const currentLine = currentStep?.line
+  const currentEvent = currentStep?.event
+  const stepDesc = currentStep ? getStepDescription(currentStep.event, currentStep.functionName, currentStep.line) : ''
 
   return (
     <div className="flex items-center gap-3 border-t border-panel-border bg-panel-bg px-4 py-2">
       {/* Navigation buttons */}
       <div className="flex items-center gap-1">
-        <ControlButton onClick={() => jumpToStep(0)} title="First step (Home)" disabled={currentStepIndex === 0}>
-          {'|<'}
+        <ControlButton onClick={() => jumpToStep(0)} title="最初のステップへ (Home)" disabled={currentStepIndex === 0}>
+          {'\u23EE'}
         </ControlButton>
-        <ControlButton onClick={stepBackward} title="Previous step (Left arrow)" disabled={currentStepIndex === 0}>
-          {'<'}
+        <ControlButton onClick={stepBackward} title="前のステップ (←)" disabled={currentStepIndex === 0}>
+          {'\u23EA'}
         </ControlButton>
         <ControlButton
           onClick={togglePlayback}
-          title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
+          title={isPlaying ? '一時停止 (Space)' : '自動再生 (Space)'}
           accent
         >
-          {isPlaying ? '||' : '>'}
+          {isPlaying ? '\u23F8' : '\u25B6'}
         </ControlButton>
         <ControlButton
           onClick={stepForward}
-          title="Next step (Right arrow)"
+          title="次のステップ (→)"
           disabled={currentStepIndex >= totalSteps - 1}
         >
-          {'>'}
+          {'\u23E9'}
         </ControlButton>
         <ControlButton
           onClick={() => jumpToStep(totalSteps - 1)}
-          title="Last step (End)"
+          title="最後のステップへ (End)"
           disabled={currentStepIndex >= totalSteps - 1}
         >
-          {'>|'}
+          {'\u23ED'}
         </ControlButton>
       </div>
 
       {/* Step info */}
       <div className="flex items-center gap-2 text-xs">
-        <span className="text-[#858585]">
-          Step {currentStepIndex + 1}/{totalSteps}
+        <span className="font-mono text-[#858585]">
+          {currentStepIndex + 1}/{totalSteps}
         </span>
-        {currentLine && (
-          <span className="text-[#858585]">| L{currentLine}</span>
+        {currentLine != null && (
+          <span className="text-[#858585]">L{currentLine}</span>
         )}
-        {currentEvent && (
-          <span className="rounded bg-[#333] px-1.5 py-0.5 text-[10px] text-[#4ec9b0]">
-            {currentEvent}
+        {stepDesc && (
+          <span className="hidden rounded bg-[#333] px-1.5 py-0.5 text-[10px] text-[#4ec9b0] sm:inline">
+            {stepDesc}
           </span>
         )}
       </div>
@@ -129,12 +131,12 @@ export function PlaybackControls() {
         value={currentStepIndex}
         onChange={(e) => jumpToStep(Number(e.target.value))}
         className="mx-2 flex-1 accent-accent"
-        title={`Step ${currentStepIndex + 1} of ${totalSteps}`}
+        title={`ステップ ${currentStepIndex + 1} / ${totalSteps}`}
       />
 
       {/* Speed selector */}
       <div className="flex items-center gap-1">
-        <span className="text-xs text-[#858585]">Speed:</span>
+        <span className="text-[10px] text-[#858585]">速度:</span>
         <select
           value={playbackSpeed}
           onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
@@ -149,6 +151,29 @@ export function PlaybackControls() {
       </div>
     </div>
   )
+}
+
+function getStepDescription(event: string, functionName: string, line: number): string {
+  switch (event) {
+    case 'call':
+      return `関数 ${functionName} を呼び出し`
+    case 'return':
+      return `関数 ${functionName} から戻る`
+    case 'step_line':
+      return `${functionName} を実行中`
+    case 'exception':
+      return '例外が発生'
+    case 'alloc':
+      return 'メモリ確保'
+    case 'free':
+      return 'メモリ解放'
+    case 'move':
+      return '所有権の移動'
+    case 'borrow':
+      return '借用の開始'
+    default:
+      return event
+  }
 }
 
 function ControlButton({
