@@ -14,6 +14,7 @@ import tempfile
 from typing import Any
 
 MAX_STEPS = 10_000
+MAX_OUTPUT_SIZE = 1_000_000
 
 
 class RustTracer:
@@ -223,7 +224,7 @@ class RustTracer:
     def _trace_with_lldb(self):
         """Run the executable under LLDB and capture state at each line."""
         lldb_cmds = [
-            f"file {self.executable}",
+            f'file "{self.executable}"',
             "breakpoint set --name main",
             "run",
         ]
@@ -303,7 +304,7 @@ class RustTracer:
                 })
 
             # Process exit
-            if "exited with status" in line or "Process" in line and "exited" in line:
+            if ("exited with status" in line) or ("Process" in line and "exited" in line):
                 break
 
     def _create_static_only_trace(self):
@@ -315,8 +316,14 @@ class RustTracer:
             if line_text.strip() and not line_text.strip().startswith("//"):
                 self._emit_step(i, {}, [])
 
+    def _truncate_output(self, text: str) -> str:
+        if len(text) > MAX_OUTPUT_SIZE:
+            return text[:MAX_OUTPUT_SIZE] + "\n[Output truncated]"
+        return text
+
     def _emit_step(self, line: int, locals_dict: dict, call_stack: list):
         self.step_count += 1
+        self.stdout_buffer = self._truncate_output(self.stdout_buffer)
         self.heap = {}
         self.heap_counter = 0
 

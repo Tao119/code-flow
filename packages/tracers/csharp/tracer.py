@@ -14,6 +14,7 @@ import tempfile
 from typing import Any
 
 MAX_STEPS = 10_000
+MAX_OUTPUT_SIZE = 1_000_000
 
 
 class CSharpTracer:
@@ -154,9 +155,14 @@ class __CodeFlowTrace {
 
         return "\n".join(instrumented_lines)
 
+    def _truncate_output(self, text: str) -> str:
+        if len(text) > MAX_OUTPUT_SIZE:
+            return text[:MAX_OUTPUT_SIZE] + "\n[Output truncated]"
+        return text
+
     def _parse_trace_output(self, stderr: str, stdout: str, source: str):
         """Parse trace output from instrumented code."""
-        self.stdout_buffer = stdout
+        self.stdout_buffer = self._truncate_output(stdout)
         trace_lines = []
 
         for line in stderr.split("\n"):

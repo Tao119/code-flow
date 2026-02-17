@@ -19,6 +19,7 @@ const MAX_STEPS = 10_000
 const MAX_STRING_LENGTH = 500
 const MAX_COLLECTION_SIZE = 100
 const MAX_DEPTH = 5
+const MAX_OUTPUT_SIZE = 1_000_000
 
 class JavaScriptTracer {
   constructor(code, language = 'javascript', stdinData = '') {
@@ -180,10 +181,10 @@ class JavaScriptTracer {
 
     const sandbox = {
       console: {
-        log: (...args) => { self.stdoutBuffer += args.map(String).join(' ') + '\n' },
-        error: (...args) => { self.stderrBuffer += args.map(String).join(' ') + '\n' },
-        warn: (...args) => { self.stderrBuffer += args.map(String).join(' ') + '\n' },
-        info: (...args) => { self.stdoutBuffer += args.map(String).join(' ') + '\n' },
+        log: (...args) => { self.appendOutput('stdout', args.map(String).join(' ') + '\n') },
+        error: (...args) => { self.appendOutput('stderr', args.map(String).join(' ') + '\n') },
+        warn: (...args) => { self.appendOutput('stderr', args.map(String).join(' ') + '\n') },
+        info: (...args) => { self.appendOutput('stdout', args.map(String).join(' ') + '\n') },
       },
       __codeflow_trace: (line, event, funcName) => {
         self.captureStep(line, event, funcName, sandbox)
@@ -221,11 +222,35 @@ class JavaScriptTracer {
       Infinity,
     }
 
+    // Prevent sandbox escape via constructor chain (e.g. this.constructor.constructor('return process')())
+    Object.defineProperty(sandbox, 'constructor', { value: undefined, writable: false, configurable: false })
+
     const context = vm.createContext(sandbox)
-    vm.runInContext(code, context, {
+
+    // Wrap in strict mode to prevent access to global object via 'this'
+    const wrappedCode = `'use strict';\n${code}`
+    vm.runInContext(wrappedCode, context, {
       filename: '<user_code>',
       timeout: 30000,
     })
+  }
+
+  appendOutput(stream, text) {
+    if (stream === 'stdout') {
+      if (this.stdoutBuffer.length < MAX_OUTPUT_SIZE) {
+        this.stdoutBuffer += text
+        if (this.stdoutBuffer.length > MAX_OUTPUT_SIZE) {
+          this.stdoutBuffer = this.stdoutBuffer.slice(0, MAX_OUTPUT_SIZE) + '\n[Output truncated]'
+        }
+      }
+    } else {
+      if (this.stderrBuffer.length < MAX_OUTPUT_SIZE) {
+        this.stderrBuffer += text
+        if (this.stderrBuffer.length > MAX_OUTPUT_SIZE) {
+          this.stderrBuffer = this.stderrBuffer.slice(0, MAX_OUTPUT_SIZE) + '\n[Output truncated]'
+        }
+      }
+    }
   }
 
   captureStep(line, event, funcName, sandbox) {

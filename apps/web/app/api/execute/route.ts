@@ -1,9 +1,25 @@
 import { NextResponse } from 'next/server'
+import { headers } from 'next/headers'
 import { executeRequestSchema } from '@code-flow/trace-format'
 import { executeLocally } from './local-executor'
+import { checkRateLimit } from './rate-limit'
 
 export async function POST(request: Request) {
   try {
+    const headersList = await headers()
+    const ip = headersList.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '127.0.0.1'
+    const { allowed, remaining } = checkRateLimit(ip)
+
+    if (!allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': '60', 'X-RateLimit-Remaining': '0' },
+        },
+      )
+    }
+
     const body = await request.json()
     const parsed = executeRequestSchema.safeParse(body)
 

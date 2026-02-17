@@ -14,6 +14,7 @@ import tempfile
 from typing import Any
 
 MAX_STEPS = 10_000
+MAX_OUTPUT_SIZE = 1_000_000
 
 
 class GDBTracer:
@@ -119,7 +120,7 @@ class GDBTracer:
             "set print pretty off",
             "set print elements 100",
             "set confirm off",
-            f"file {self.executable}",
+            f'file "{self.executable}"',
             "break main",
             "run",
         ]
@@ -216,9 +217,15 @@ class GDBTracer:
 
             i += 1
 
+    def _truncate_output(self, text: str) -> str:
+        if len(text) > MAX_OUTPUT_SIZE:
+            return text[:MAX_OUTPUT_SIZE] + "\n[Output truncated]"
+        return text
+
     def _emit_step(self, line: int, locals_dict: dict, args_dict: dict, call_stack: list):
         """Create an execution step from current state."""
         self.step_count += 1
+        self.stdout_buffer = self._truncate_output(self.stdout_buffer)
         self.heap = {}
         self.heap_counter = 0
 

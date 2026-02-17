@@ -16,6 +16,7 @@ MAX_STEPS = 10_000
 MAX_STRING_LENGTH = 500
 MAX_COLLECTION_SIZE = 100
 MAX_DEPTH = 5
+MAX_OUTPUT_SIZE = 1_000_000
 
 class PythonTracer:
     def __init__(self, code: str, stdin_data: str = ""):
@@ -95,6 +96,11 @@ class PythonTracer:
 
         return trace
 
+    def _truncate_output(self, text: str) -> str:
+        if len(text) > MAX_OUTPUT_SIZE:
+            return text[:MAX_OUTPUT_SIZE] + "\n[Output truncated]"
+        return text
+
     def _trace_callback(self, frame, event, arg):
         """sys.settrace callback - captures execution state at each step."""
         # Only trace user code
@@ -145,8 +151,8 @@ class PythonTracer:
             "line": frame.f_lineno,
             "event": event_map.get(event, "step_line"),
             "functionName": frame.f_code.co_name if frame.f_code.co_name != "<module>" else "<module>",
-            "stdout": self.stdout_capture.getvalue(),
-            "stderr": self.stderr_capture.getvalue(),
+            "stdout": self._truncate_output(self.stdout_capture.getvalue()),
+            "stderr": self._truncate_output(self.stderr_capture.getvalue()),
             "awaitingStdin": False,
             "callStack": call_stack,
             "heap": self.heap,

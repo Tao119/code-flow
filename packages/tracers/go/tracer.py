@@ -14,6 +14,7 @@ import tempfile
 from typing import Any
 
 MAX_STEPS = 10_000
+MAX_OUTPUT_SIZE = 1_000_000
 
 
 class GoTracer:
@@ -189,8 +190,14 @@ class GoTracer:
             if stripped and not stripped.startswith("//") and not stripped.startswith("package"):
                 self._emit_step(i, {}, [], "main")
 
+    def _truncate_output(self, text: str) -> str:
+        if len(text) > MAX_OUTPUT_SIZE:
+            return text[:MAX_OUTPUT_SIZE] + "\n[Output truncated]"
+        return text
+
     def _emit_step(self, line: int, locals_dict: dict, call_stack: list, func_name: str = "main"):
         self.step_count += 1
+        self.stdout_buffer = self._truncate_output(self.stdout_buffer)
         self.heap = {}
         self.heap_counter = 0
 
