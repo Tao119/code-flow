@@ -10,7 +10,6 @@ export function CallStackPanel() {
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
         <div className="space-y-2">
-          <div className="text-base">📚</div>
           <div className="text-xs font-medium text-white">コールスタック</div>
           <div className="text-[11px] leading-relaxed text-[#858585]">
             関数の呼び出し履歴を表示します。

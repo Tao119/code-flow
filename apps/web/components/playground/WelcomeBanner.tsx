@@ -7,10 +7,10 @@ const STEPS = [
 ]
 
 const PANELS = [
-  { icon: '📊', name: 'Variables', desc: '各ステップでの変数の値を表示' },
-  { icon: '📚', name: 'Call Stack', desc: '関数呼び出しの履歴と深さを表示' },
-  { icon: '🧠', name: 'Memory', desc: 'メモリ(スタック/ヒープ)の状態を可視化' },
-  { icon: '📝', name: 'Output', desc: 'プログラムの出力(print等)を表示' },
+  { name: 'Variables', desc: '各ステップでの変数の値を表示' },
+  { name: 'Call Stack', desc: '関数呼び出しの履歴と深さを表示' },
+  { name: 'Memory', desc: 'メモリ(スタック/ヒープ)の状態を可視化' },
+  { name: 'Output', desc: 'プログラムの出力(print等)を表示' },
 ]
 
 export function WelcomeBanner() {
@@ -48,7 +48,6 @@ export function WelcomeBanner() {
           </div>
           {PANELS.map((panel) => (
             <div key={panel.name} className="flex items-start gap-2 rounded bg-[#2d2d30] px-3 py-1.5">
-              <span className="text-sm">{panel.icon}</span>
               <div>
                 <span className="text-xs font-medium text-white">{panel.name}</span>
                 <span className="ml-1.5 text-[10px] text-[#858585]">{panel.desc}</span>

@@ -17,7 +17,6 @@ export function MemoryPanel() {
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
         <div className="space-y-2">
-          <div className="text-base">🧠</div>
           <div className="text-xs font-medium text-white">メモリパネル</div>
           <div className="text-[11px] leading-relaxed text-[#858585]">
             スタックとヒープのメモリ状態を可視化します。

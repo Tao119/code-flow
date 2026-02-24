@@ -12,19 +12,25 @@ import { CallStackPanel } from '@/components/panels/CallStackPanel'
 import { OutputPanel } from '@/components/panels/OutputPanel'
 import { MemoryPanel } from '@/components/panels/MemoryPanel'
 import { RustOwnershipPanel } from '@/components/panels/RustOwnershipPanel'
+import { GoGoroutinePanel } from '@/components/panels/GoGoroutinePanel'
+import { CMemoryPanel } from '@/components/panels/CMemoryPanel'
 import { PlaybackControls } from './PlaybackControls'
 import { WelcomeBanner } from './WelcomeBanner'
 import { FirstRunHint, useFirstRunHint } from './FirstRunHint'
 import { KeyboardShortcutsHelp } from './KeyboardShortcutsHelp'
 
-type TabId = 'variables' | 'callstack' | 'memory' | 'output' | 'ownership'
+import type { SupportedLanguage } from '@code-flow/trace-format'
 
-const TABS: { id: TabId; label: string; desc: string; rustOnly?: boolean }[] = [
+type TabId = 'variables' | 'callstack' | 'memory' | 'output' | 'ownership' | 'goroutines' | 'cmemory'
+
+const TABS: { id: TabId; label: string; desc: string; languages?: SupportedLanguage[] }[] = [
   { id: 'variables', label: 'Variables', desc: '変数の値' },
   { id: 'callstack', label: 'Call Stack', desc: '関数呼び出し' },
   { id: 'memory', label: 'Memory', desc: 'メモリの状態' },
   { id: 'output', label: 'Output', desc: 'プログラムの出力' },
-  { id: 'ownership', label: 'Ownership', desc: '所有権 (Rust)', rustOnly: true },
+  { id: 'ownership', label: 'Ownership', desc: '所有権 (Rust)', languages: ['rust'] },
+  { id: 'goroutines', label: 'Goroutines', desc: 'ゴルーチン (Go)', languages: ['go'] },
+  { id: 'cmemory', label: 'C Memory', desc: 'メモリ管理 (C/C++)', languages: ['c', 'cpp'] },
 ]
 
 export function PlaygroundLayout() {
@@ -116,7 +122,15 @@ export function PlaygroundLayout() {
     throw new Error('Polling timeout - execution took too long')
   }
 
-  const visibleTabs = TABS.filter((tab) => !tab.rustOnly || language === 'rust')
+  const visibleTabs = TABS.filter((tab) => !tab.languages || tab.languages.includes(language))
+
+  // Fallback to 'variables' when the active tab is not visible for the current language
+  useEffect(() => {
+    const isActiveVisible = visibleTabs.some((tab) => tab.id === activeTab)
+    if (!isActiveVisible) {
+      setActiveTab('variables')
+    }
+  }, [language, activeTab])
 
   return (
     <div className="flex h-screen flex-col">
@@ -175,6 +189,8 @@ export function PlaygroundLayout() {
                 {activeTab === 'memory' && <MemoryPanel />}
                 {activeTab === 'output' && <OutputPanel />}
                 {activeTab === 'ownership' && <RustOwnershipPanel />}
+                {activeTab === 'goroutines' && <GoGoroutinePanel />}
+                {activeTab === 'cmemory' && <CMemoryPanel />}
               </div>
             </>
           ) : (

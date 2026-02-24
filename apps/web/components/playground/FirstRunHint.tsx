@@ -40,7 +40,6 @@ export function FirstRunHint({ onDismiss }: { readonly onDismiss: () => void }) 
   return (
     <div className="animate-slide-up absolute bottom-16 left-1/2 z-50 -translate-x-1/2">
       <div className="flex items-center gap-3 rounded-lg border border-accent/40 bg-[#1e1e1e] px-4 py-3 shadow-lg shadow-black/40">
-        <span className="text-lg">💡</span>
         <div className="flex-1">
           <div className="text-sm font-medium text-white">実行が完了しました</div>
           <div className="text-[11px] text-[#858585]">

@@ -8,6 +8,8 @@ import type {
   HeapAddress,
   RustExtensions,
   CExtensions,
+  CppExtensions,
+  GoExtensions,
   SupportedLanguage,
 } from '@code-flow/trace-format'
 import { getVisibleVariables, getStep } from '@code-flow/trace-format'
@@ -146,6 +148,16 @@ export function selectRustExtensions(state: ExecutionState): RustExtensions | un
 export function selectCExtensions(state: ExecutionState): CExtensions | undefined {
   const step = selectCurrentStep(state)
   return step?.extensions?.c
+}
+
+export function selectCppExtensions(state: ExecutionState): CppExtensions | undefined {
+  const step = selectCurrentStep(state)
+  return step?.extensions?.cpp
+}
+
+export function selectGoExtensions(state: ExecutionState): GoExtensions | undefined {
+  const step = selectCurrentStep(state)
+  return step?.extensions?.go
 }
 
 export function selectTotalSteps(state: ExecutionState): number {
