@@ -37,3 +37,12 @@ test-results
 docker/*/tmp
 .vercel
 .env*.local
+
+# Playwright MCP logs
+.playwright-mcp/
+
+# Screenshots
+*.png
+
+# Railway
+.railway

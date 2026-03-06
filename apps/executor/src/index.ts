@@ -1,16 +1,25 @@
 import http from 'node:http'
-import { sandboxManager } from './sandbox-manager.js'
 import { CONFIG } from './config.js'
+import { executeDirect } from './direct-executor.js'
+
+const USE_DOCKER = process.env['EXECUTOR_MODE'] === 'docker'
 
 const server = http.createServer(async (req, res) => {
   // CORS headers
-  res.setHeader('Access-Control-Allow-Origin', '*')
+  const allowedOrigins = process.env['ALLOWED_ORIGINS'] ?? '*'
+  res.setHeader('Access-Control-Allow-Origin', allowedOrigins)
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204)
     res.end()
+    return
+  }
+
+  if (req.method === 'GET' && req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ status: 'ok', mode: USE_DOCKER ? 'docker' : 'direct' }))
     return
   }
 
@@ -25,7 +34,13 @@ const server = http.createServer(async (req, res) => {
         return
       }
 
-      const trace = await sandboxManager.executeCode({ code, language, stdin })
+      let trace
+      if (USE_DOCKER) {
+        const { sandboxManager } = await import('./sandbox-manager.js')
+        trace = await sandboxManager.executeCode({ code, language, stdin })
+      } else {
+        trace = await executeDirect({ code, language, stdin })
+      }
 
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ trace }))
