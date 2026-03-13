@@ -13,18 +13,67 @@ interface ExecutionJob {
   readonly stdin?: string
 }
 
-const LANGUAGE_CONFIG: Record<string, {
+interface LanguageConfig {
   readonly command: string
   readonly tracerFile: string
   readonly extension: string
-}> = {
-  python: { command: 'python3', tracerFile: 'python/tracer.py', extension: 'py' },
+  readonly needsStdinPlaceholder?: boolean
+  readonly suffixArgs?: readonly string[]
+}
+
+const LANGUAGE_CONFIG: Record<string, LanguageConfig> = {
+  python: {
+    command: 'python3',
+    tracerFile: 'python/tracer.py',
+    extension: 'py',
+  },
+  javascript: {
+    command: 'node',
+    tracerFile: 'javascript/tracer.mjs',
+    extension: 'js',
+    needsStdinPlaceholder: true,
+    suffixArgs: ['javascript'],
+  },
+  typescript: {
+    command: 'node',
+    tracerFile: 'javascript/tracer.mjs',
+    extension: 'ts',
+    needsStdinPlaceholder: true,
+    suffixArgs: ['typescript'],
+  },
+  c: {
+    command: 'python3',
+    tracerFile: 'c-cpp/tracer.py',
+    extension: 'c',
+    suffixArgs: ['c'],
+  },
+  cpp: {
+    command: 'python3',
+    tracerFile: 'c-cpp/tracer.py',
+    extension: 'cpp',
+    suffixArgs: ['cpp'],
+  },
+  rust: {
+    command: 'python3',
+    tracerFile: 'rust/tracer.py',
+    extension: 'rs',
+  },
+  go: {
+    command: 'python3',
+    tracerFile: 'go/tracer.py',
+    extension: 'go',
+  },
+  csharp: {
+    command: 'python3',
+    tracerFile: 'csharp/tracer.py',
+    extension: 'cs',
+  },
 }
 
 export async function executeDirect(job: ExecutionJob): Promise<ExecutionTrace> {
   const config = LANGUAGE_CONFIG[job.language]
   if (!config) {
-    return createErrorTrace(job.code, job.language, `${job.language} is not yet supported. Currently only Python is available.`)
+    return createErrorTrace(job.code, job.language, `Unsupported language: ${job.language}`)
   }
 
   const tempDir = await mkdtemp(join(tmpdir(), 'codeflow-'))
@@ -33,12 +82,18 @@ export async function executeDirect(job: ExecutionJob): Promise<ExecutionTrace> 
     const codeFile = join(tempDir, `main.${config.extension}`)
     await writeFile(codeFile, job.code, 'utf-8')
 
+    const stdinFile = join(tempDir, 'stdin.txt')
     const args = [join(TRACER_DIR, config.tracerFile), codeFile]
 
-    if (job.stdin) {
-      const stdinFile = join(tempDir, 'stdin.txt')
-      await writeFile(stdinFile, job.stdin, 'utf-8')
+    // JS tracer expects: <code> <stdin> <language>
+    // stdin slot must always be present when suffix args follow
+    if (job.stdin || config.needsStdinPlaceholder) {
+      await writeFile(stdinFile, job.stdin ?? '', 'utf-8')
       args.push(stdinFile)
+    }
+
+    if (config.suffixArgs) {
+      args.push(...config.suffixArgs)
     }
 
     const output = await runProcess(config.command, args, TIMEOUT_MS)
